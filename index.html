@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bakr and Yujis Football Sim</title>
+    <style>
+        :root {
+            --bg: #0a0f1a; --card: #121826; --accent: #3b82f6; --accent2: #60a5fa;
+            --gold: #fbbf24; --green: #10b981; --red: #ef4444; --text: #e2e8f0;
+            --radius: 18px; --shadow: 0 8px 32px rgba(0,0,0,0.6);
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(ellipse at 20% 50%, #1a2332 0%, #0a0f1a 70%);
+            color: var(--text); min-height:100vh; display:flex; justify-content:center;
+            align-items:flex-start; padding:12px;
+        }
+        .app{width:100%;max-width:720px;min-height:95vh;display:flex;flex-direction:column;gap:14px;}
+        .header{
+            background: linear-gradient(135deg, #1e3a8a, #2563eb); padding:16px 20px;
+            border-radius:var(--radius); display:flex; align-items:center;
+            justify-content:space-between; box-shadow:var(--shadow); color:#fff;
+            font-weight:800; font-size:1.15em;
+        }
+        .header span{flex:1;text-align:center;color:#fcd34d;margin:0 8px;font-size:1.05rem;}
+        .header button{
+            background:rgba(255,255,255,0.15); border:none; color:#fff; padding:9px 16px;
+            border-radius:30px; cursor:pointer; font-weight:600; font-size:0.85em; transition:0.2s;
+        }
+        .header button:hover{background:rgba(255,255,255,0.25);transform:scale(1.05);}
+        .card{
+            background:var(--card); border-radius:var(--radius); padding:20px 22px;
+            box-shadow:var(--shadow); border:1px solid rgba(255,255,255,0.06);
+            animation:fadeUp 0.3s ease;
+        }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+        button{
+            background:var(--accent); color:#fff; border:none; padding:12px 20px;
+            border-radius:30px; cursor:pointer; font-weight:600; font-size:0.95em;
+            transition:0.2s; box-shadow:0 4px 12px rgba(59,130,246,0.4);
+        }
+        button:hover{background:var(--accent2);transform:translateY(-2px);}
+        button:active{transform:scale(0.97);}
+        button.danger{background:var(--red);}
+        button.green{background:var(--green);}
+        button.secondary{background:#334155;}
+        button.skip-btn{background:#f59e0b;color:#000;font-weight:700;animation:pulse 1.5s infinite;}
+        @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.03);}}
+        button:disabled{opacity:0.5;pointer-events:none;animation:none;}
+        input,select,textarea{
+            background:#1e293b; border:2px solid #334155; color:#f1f5f9; padding:12px 16px;
+            border-radius:30px; font-size:0.95em; width:100%; outline:none; transition:0.2s;
+        }
+        input[type="color"]{height:44px;padding:4px;}
+        input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,0.2);}
+        .menu-btn{
+            display:block; width:100%; padding:16px 22px; margin:8px 0; font-size:1.05em;
+            text-align:left; border-radius:var(--radius); background:linear-gradient(135deg,#1e293b,#0f172a);
+            border:1px solid rgba(255,255,255,0.05); transition:0.3s;
+        }
+        .menu-btn:hover{background:linear-gradient(135deg,#334155,#1e293b);transform:translateX(6px);}
+        .pitch-container {
+            width: 100%; height: 380px; margin: 14px 0; border-radius: 16px; border:3px solid #fff;
+            box-shadow:inset 0 0 60px rgba(0,0,0,0.4), 0 10px 30px rgba(0,0,0,0.6);
+            position: relative; overflow: hidden;
+        }
+        .pitch{
+            position:relative; width:100%; height:100%; background:linear-gradient(180deg,#2e7d32 0%,#388e3c 50%,#2e7d32 100%);
+        }
+        .pitch .line{position:absolute;background:rgba(255,255,255,0.6);}
+        .pitch .center{left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);}
+        .pitch .center-circle{left:50%;top:50%;width:80px;height:80px;border:2px solid rgba(255,255,255,0.5);border-radius:50%;transform:translate(-50%,-50%);}
+        .pitch .penalty-area{position:absolute;top:50%;width:60px;height:110px;border:2px solid rgba(255,255,255,0.4);transform:translateY(-50%);}
+        .pitch .penalty-area.left{left:12px;border-radius:0 12px 12px 0;}
+        .pitch .penalty-area.right{right:12px;border-radius:12px 0 0 12px;}
+        .pitch .goal{position:absolute;top:50%;width:10px;height:45px;background:#fff;border-radius:3px;transform:translateY(-50%);}
+        .pitch .goal.left{left:-2px;}.pitch .goal.right{right:-2px;}
+
+        .player-dot {
+            position: absolute; width: 22px; height: 22px; border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.7); transition: left 0.5s ease, top 0.5s ease;
+            z-index: 20; display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 8px; font-weight: bold; text-align: center;
+            line-height: 22px; overflow: hidden;
+        }
+        .ball-dot {
+            position: absolute; width: 12px; height: 12px; background: white;
+            border-radius: 50%; box-shadow: 0 0 10px rgba(255,255,255,0.8);
+            z-index: 30; transition: left 0.3s ease, top 0.3s ease;
+        }
+        .commentary-box{
+            background:rgba(0,0,0,0.6); border-radius:14px; padding:12px 16px;
+            max-height:110px; overflow-y:auto; font-size:0.82em; line-height:1.6;
+            border:1px solid rgba(255,255,255,0.08);
+        }
+        .goal-entry{color:#fbbf24;font-weight:700;font-size:1em;}
+        .score-display{display:flex;justify-content:center;align-items:center;gap:24px;font-size:2.2rem;font-weight:800;}
+        .timer{text-align:center;font-size:1.3em;font-weight:700;color:var(--accent2);padding:6px;}
+        table{width:100%;border-collapse:collapse;font-size:0.88em;margin-top:10px;}
+        th,td{padding:8px 6px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.06);}
+        th{background:#1a2332;color:#cbd5e1;font-weight:600;font-size:0.8em;}
+        .fixture-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(255,255,255,0.02);border-radius:14px;margin:5px 0;gap:12px;}
+        .pitch-popup {
+            position: absolute; z-index: 50; background: rgba(0,0,0,0.8); color: #fff;
+            padding: 4px 10px; border-radius: 20px; font-size: 0.9em; font-weight: bold;
+            pointer-events: none; animation: popupFade 1.5s ease-out forwards;
+            white-space: nowrap;
+        }
+        @keyframes popupFade {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            70% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+        @media(max-width:480px){
+            .pitch-container{height:280px;}
+        }
+    </style>
+</head>
+<body>
+<div class="app" id="app">
+    <div class="header" id="header">
+        <button class="back-btn" id="backBtn" style="visibility:hidden;">←</button>
+        <span>⚽ Bakr & Yujis Football Sim</span>
+        <button class="font-btn" id="fontBtn">🔤</button>
+    </div>
+    <div id="content"></div>
+</div>
+<script>
+(() => {
+    const STORE = 'byfs_v27';
+    const POS_STATS = {
+        GK: ['Diving','Reflexes','Catching','Passing'],
+        CB: ['Defending','Heading','Tackling','Passing'],
+        LB: ['Defending','Crossing','Speed','Passing'],
+        RB: ['Defending','Crossing','Speed','Passing'],
+        CM: ['Passing','Dribbling','Shooting','Defending'],
+        RW: ['Dribbling','Crossing','Shooting','Speed'],
+        LW: ['Dribbling','Crossing','Shooting','Speed'],
+        ST: ['Shooting','Dribbling','Heading','Speed']
+    };
+
+    const uid = () => crypto.randomUUID ? crypto.randomUUID() : 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+    const TEAM_COLORS = ['#e74c3c','#3498db','#2ecc71','#f1c40f','#9b59b6','#1abc9c','#e67e22','#34495e'];
+
+    let S = {
+        leagueName:'', totalRounds:10, totalTeams:4, teams:[], fixtures:[],
+        page:'home', leagueStarted:false, _matchActive:false,
+        _currentTeamId:null, _currentPlayerIdx:null, _friendlyMode:false,
+        _friendlyFixture:null, customLeagueCode:''
+    };
+
+    function save(){ localStorage.setItem(STORE, JSON.stringify(S)); }
+    function load(){
+        try{ const d=JSON.parse(localStorage.getItem(STORE)); if(d){S={...S,...d}; migrate(); ensureUniqueTeams();} }catch(e){}
+    }
+    function ensureUniqueTeams(){ const seen=new Set(); S.teams.forEach(t=>{ if(seen.has(t.id)) t.id=uid(); seen.add(t.id); }); }
+    function migrate(){
+        S.teams.forEach(t=>{
+            if(!t.teamColor) t.teamColor = TEAM_COLORS[Math.floor(Math.random()*TEAM_COLORS.length)];
+            t.players.forEach(p=>{
+                if(!p.stats) p.stats = createDefaultStats(p.position);
+                p.rating = computeOverall(p);
+            });
+        });
+    }
+    function computeOverall(p){ if(!p.stats) return 70; const v=Object.values(p.stats); return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):70; }
+    load();
+
+    function generateExactStats(pos, targetOVR) {
+        const keys = POS_STATS[pos] || [];
+        const st = {};
+        keys.forEach(k => st[k] = targetOVR);
+        return st;
+    }
+
+    const realClubs = [
+        {name:'Real Madrid',tier:1,nation:'es'},{name:'Barcelona',tier:1},{name:'Liverpool',tier:1,nation:'en'},
+        {name:'Bayern Munich',tier:1,nation:'de'},{name:'Juventus',tier:2,nation:'it'},{name:'Al Ahly',tier:3,nation:'eg'},
+        {name:'Man City',tier:1,nation:'en'},{name:'PSG',tier:2,nation:'fr'},{name:'Inter',tier:2,nation:'it'},
+        {name:'Arsenal',tier:2,nation:'en'},{name:'Chelsea',tier:2},{name:'AC Milan',tier:3,nation:'it'},
+        {name:'Ajax',tier:3,nation:'nl'},{name:'Benfica',tier:3,nation:'pt'}
+    ];
+    const fNames={es:['Carlos','Sergio'],en:['James','Harry'],de:['Thomas','Manuel'],it:['Marco','Lorenzo'],fr:['Kylian','Antoine'],eg:['Mohamed','Ahmed'],nl:['Virgil','Frenkie'],pt:['Cristiano','Bruno']};
+    const lNames={es:['Garcia','Rodriguez'],en:['Kane','Sterling'],de:['Muller','Neuer'],it:['Verratti','Insigne'],fr:['Mbappe','Griezmann'],eg:['Salah','Hegazy'],nl:['van Dijk','de Jong'],pt:['Ronaldo','Fernandes']};
+    const positions = ['GK','CB','LB','RB','CM','RW','LW','ST'];
+    const posLimits = {GK:1,CB:2,LB:1,RB:1,CM:2,RW:1,LW:1,ST:2};
+
+    function randomStats(pos, tier){
+        const r={1:[78,94],2:[72,88],3:[65,82]}[tier]||[65,75];
+        const st={}; POS_STATS[pos].forEach(k=>st[k]=Math.floor(Math.random()*(r[1]-r[0]+1))+r[0]);
+        return st;
+    }
+    function createDefaultStats(pos){ const st={}; POS_STATS[pos].forEach(k=>st[k]=70); return st; }
+    function autoGenTeam(c){
+        const t={id:uid(), name:c.name, players:[], teamColor: TEAM_COLORS[Math.floor(Math.random()*TEAM_COLORS.length)]};
+        [{pos:'GK',c:1},{pos:'CB',c:2},{pos:'LB',c:1},{pos:'RB',c:1},{pos:'CM',c:2},{pos:'RW',c:1},{pos:'LW',c:1},{pos:'ST',c:2}].forEach(pp=>{
+            for(let i=0;i<pp.c;i++) t.players.push({name:fNames[c.nation||'en'][0]+' '+lNames[c.nation||'en'][0], position:pp.pos, stats:randomStats(pp.pos,c.tier), goals:0, assists:0});
+        });
+        t.players.forEach(p=>p.rating=computeOverall(p));
+        return t;
+    }
+
+    function getStandings(){ const map={}; S.teams.forEach(t=>map[t.id]={teamId:t.id,teamName:t.name,played:0,wins:0,draws:0,losses:0,goalsFor:0,goalsAgainst:0,goalDiff:0,points:0}); S.fixtures.forEach(f=>{if(f.status==='played'){const h=map[f.homeTeamId],a=map[f.awayTeamId];if(!h||!a)return;h.played++;a.played++;h.goalsFor+=f.homeScore;h.goalsAgainst+=f.awayScore;a.goalsFor+=f.awayScore;a.goalsAgainst+=f.homeScore;if(f.homeScore>f.awayScore){h.wins++;h.points+=3;a.losses++;}else if(f.homeScore<f.awayScore){a.wins++;a.points+=3;h.losses++;}else{h.draws++;h.points++;a.draws++;a.points++;}}}); Object.values(map).forEach(r=>r.goalDiff=r.goalsFor-r.goalsAgainst); return Object.values(map).sort((a,b)=>b.points-a.points||b.goalDiff-a.goalDiff||b.goalsFor-a.goalsFor); }
+    function getAllPlayers(){ const all=[]; const seen=new Set(); S.teams.forEach(t=>t.players.forEach(p=>{ const key=t.id+'-'+p.name+p.position; if(!seen.has(key)){ seen.add(key); all.push({...p,teamName:t.name,teamId:t.id}); } })); return all; }
+
+    function generateRoundRobin(teamIds){
+        const teams=[...teamIds]; const n=teams.length; if(n<2) return [];
+        const rounds=[]; const fixed=teams[0]; const rest=teams.slice(1);
+        for(let r=0; r<n-1; r++){
+            const round=[];
+            round.push({home:fixed, away:rest[rest.length-1]});
+            for(let i=0; i<rest.length-1; i++) round.push({home:rest[i], away:rest[rest.length-2-i]});
+            rounds.push(round);
+            rest.unshift(rest.pop());
+        }
+        return rounds;
+    }
+    function generateFixtures(){
+        const teamIds=S.teams.map(t=>t.id); const base=generateRoundRobin(teamIds);
+        const perRound=teamIds.length/2; const all=[]; let rn=1;
+        while(all.length < S.totalRounds * perRound){
+            for(const round of base){
+                if(all.length >= S.totalRounds * perRound) break;
+                const rf=[];
+                for(const pair of round){
+                    const swap = rn > base.length && rn % base.length === 0;
+                    rf.push({id:'f'+rn+'_'+rf.length, round:rn, homeTeamId:swap?pair.away:pair.home, awayTeamId:swap?pair.home:pair.away, homeScore:null, awayScore:null, status:'playable'});
+                }
+                all.push(...rf); rn++;
+            }
+        }
+        S.fixtures = all.slice(0, S.totalRounds * perRound);
+        S.leagueStarted = true;
+    }
+
+    function getTeamName(id){ return S.teams.find(t=>t.id===id)?.name||'Unknown'; }
+    function getTeamAttack(t){ return t.players.reduce((s,p)=>s+Math.max(p.stats?.Shooting||0,p.stats?.Dribbling||0,p.stats?.Passing||0),0)/t.players.length; }
+    function getTeamDefense(t){ return t.players.reduce((s,p)=>s+(p.position==='GK'?Math.max(p.stats?.Reflexes||0,p.stats?.Diving||0):Math.max(p.stats?.Defending||0,p.stats?.Tackling||0)),0)/t.players.length; }
+
+    function navigate(p){ S.page=p; save(); render(); }
+    function goBack(){
+        if(S.page==='matchSim'&&S._matchActive){ if(confirm('Abandon match?')){clearInterval(S._matchInterval);clearTimeout(S._commTimeout);S._matchActive=false;navigate(S._friendlyMode?'friendlies':'fixtures');}return;}
+        const map={manageTeams:'menu',fixtures:'menu',standings:'menu',stats:'menu',friendlies:'menu',matchSim:'fixtures',createTeam:'manageTeams',teamDetail:'manageTeams',editPlayer:'teamDetail'};
+        if(S.page==='matchSim'){ navigate(S._friendlyMode?'friendlies':'fixtures'); return; }
+        if(S.page==='teamDetail'){ S._currentTeamId=null; navigate('manageTeams'); return; }
+        if(S.page==='editPlayer'){ navigate('teamDetail'); return; }
+        navigate(map[S.page]||'home');
+    }
+
+    function exportLeagueCode(){
+        const data = {
+            leagueName: S.leagueName, totalRounds: S.totalRounds, totalTeams: S.totalTeams,
+            teams: S.teams, fixtures: S.fixtures, leagueStarted: S.leagueStarted,
+            customCode: S.customLeagueCode
+        };
+        return btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    }
+
+    function importLeagueCode(code){
+        try {
+            const data = JSON.parse(decodeURIComponent(escape(atob(code))));
+            S.leagueName = data.leagueName; S.totalRounds = data.totalRounds;
+            S.totalTeams = data.totalTeams; S.teams = data.teams;
+            S.fixtures = data.fixtures; S.leagueStarted = data.leagueStarted;
+            S.customLeagueCode = data.customCode || '';
+            ensureUniqueTeams(); migrate();
+            save();
+            return true;
+        } catch(e) { return false; }
+    }
+
+    function render(){
+        const content=document.getElementById('content');
+        document.getElementById('backBtn').style.visibility=(S.page==='home'||S.page==='menu')?'hidden':'visible';
+        document.querySelector('.header span').textContent='⚽ Bakr & Yujis Football Sim';
+        switch(S.page){
+            case 'home':renderHome(content);break; case 'menu':renderMenu(content);break; case 'manageTeams':renderManageTeams(content);break;
+            case 'createTeam':renderCreateTeam(content);break; case 'teamDetail':renderTeamDetail(content);break; case 'editPlayer':renderEditPlayer(content);break;
+            case 'fixtures':renderFixtures(content);break; case 'matchSim':renderMatchSim(content);break; case 'standings':renderStandings(content);break;
+            case 'stats':renderStats(content);break; case 'friendlies':renderFriendlies(content);break;
+        }
+    }
+
+    function renderHome(content){ content.innerHTML=`<div class="card"><h3 style="color:#60a5fa;">🏆 Create Your League</h3><div style="display:flex;flex-direction:column;gap:12px;"><div><label>League Name</label><input id="lgName" value="${escHtml(S.leagueName)}"></div><div><label>Custom League Code (optional)</label><input id="customCode" value="${escHtml(S.customLeagueCode)}" placeholder="e.g. MYLEAGUE123" maxlength="12"></div><div style="display:flex;gap:10px;"><div style="flex:1"><label>Rounds</label><select id="lgRounds">${[10,16,18,32].map(r=>`<option ${S.totalRounds===r?'selected':''}>${r}</option>`).join('')}</select></div><div style="flex:1"><label>Teams</label><select id="lgTeams">${[4,8,14].map(t=>`<option ${S.totalTeams===t?'selected':''}>${t}</option>`).join('')}</select></div></div><button id="createBtn">⚽ Create League</button><div style="margin-top:12px; border-top:1px solid #333; padding-top:12px;"><label>Share/Import League</label><div style="display:flex;gap:8px;"><input id="importCode" placeholder="Paste league data"><button id="importBtn" style="flex:1;">Import</button></div>${S.leagueStarted ? `<button id="exportBtn" style="margin-top:8px;">📋 Export League Data</button>` : ''}<p style="font-size:0.7em;color:#94a3b8;">Share the exported code with friends to let them load your league.</p></div></div></div>`; document.getElementById('createBtn').addEventListener('click',()=>{ const n=document.getElementById('lgName').value.trim(); if(!n)return alert('Name required'); S.leagueName=n; S.customLeagueCode = document.getElementById('customCode').value.trim().toUpperCase() || ''; S.totalRounds=+document.getElementById('lgRounds').value; S.totalTeams=+document.getElementById('lgTeams').value; if(S.teams.length>S.totalTeams)S.teams=S.teams.slice(0,S.totalTeams); S.fixtures=[];S.leagueStarted=false;save();navigate('menu'); }); if(S.leagueStarted){ document.getElementById('exportBtn').addEventListener('click', ()=>{ const code = exportLeagueCode(); navigator.clipboard.writeText(code).then(()=> alert('League data copied!')); }); } document.getElementById('importBtn').addEventListener('click', ()=>{ const code = document.getElementById('importCode').value.trim(); if(importLeagueCode(code)) { alert('League imported!'); navigate('menu'); } else alert('Invalid league data.'); }); }
+    function renderMenu(content){ content.innerHTML=`<div class="card"><h3 style="color:#60a5fa;">📋 ${escHtml(S.leagueName)}${S.customLeagueCode? ` <span style="color:#fbbf24;">[${escHtml(S.customLeagueCode)}]</span>`:''}</h3><p style="color:#94a3b8;">${S.totalTeams} Teams · ${S.totalRounds} Rounds</p><button class="menu-btn" id="btnManage">👥 Manage Teams (${S.teams.length}/${S.totalTeams})</button><button class="menu-btn" id="btnFixtures">📅 Fixtures</button><button class="menu-btn" id="btnStandings">📊 Standings</button><button class="menu-btn" id="btnStats">📈 Stats</button><button class="menu-btn" id="btnFriendlies">🤝 Friendlies</button><button class="menu-btn secondary" id="btnReset">🔄 Reset</button></div>`; document.getElementById('btnManage').addEventListener('click',()=>navigate('manageTeams')); document.getElementById('btnFixtures').addEventListener('click',()=>{ if(S.teams.length<S.totalTeams)return alert('Create all teams first'); if(!S.fixtures.length)generateFixtures(); save();navigate('fixtures'); }); document.getElementById('btnStandings').addEventListener('click',()=>navigate('standings')); document.getElementById('btnStats').addEventListener('click',()=>navigate('stats')); document.getElementById('btnFriendlies').addEventListener('click',()=>{if(S.teams.length<2)return alert('Need 2 teams');navigate('friendlies');}); document.getElementById('btnReset').addEventListener('click',()=>{if(confirm('Reset?')){S.teams=[];S.fixtures=[];save();navigate('home');}}); }
+    function renderManageTeams(content){ let html=`<div class="card"><h3 style="color:#60a5fa;">👥 Manage Teams</h3>`; S.teams.forEach((t,i)=>{ html+=`<div class="fixture-row"><span><strong>${escHtml(t.name)}</strong> <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t.teamColor};margin-left:6px;"></span></span><button class="secondary" data-players="${t.id}">👥</button><button class="danger" data-del="${i}">🗑</button></div>`; }); html+=`<div style="display:flex;gap:8px;margin-top:12px;">${S.teams.length<S.totalTeams?`<button id="btnCreate">➕ Create</button><button id="btnAuto" class="green">🤖 Auto Generate</button>`:''}</div></div>`; content.innerHTML=html; if(S.teams.length<S.totalTeams){ document.getElementById('btnCreate')?.addEventListener('click',()=>navigate('createTeam')); document.getElementById('btnAuto')?.addEventListener('click',()=>{ const rem=S.totalTeams-S.teams.length; const av=realClubs.filter(c=>!S.teams.some(t=>t.name===c.name)); for(let i=0;i<Math.min(rem,av.length);i++)S.teams.push(autoGenTeam(av[i])); S.fixtures=[];save();render(); }); } content.querySelectorAll('[data-players]').forEach(b=>b.addEventListener('click',()=>{S._currentTeamId=b.dataset.players;navigate('teamDetail');})); content.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{S.teams.splice(+b.dataset.del,1);S.fixtures=[];save();render();})); }
+    function renderTeamDetail(content){ const t=S.teams.find(t=>t.id===S._currentTeamId); if(!t)return navigate('manageTeams'); let html=`<div class="card"><h3 style="color:#60a5fa;">${escHtml(t.name)} Players</h3>`; t.players.forEach((p,i)=>{ html+=`<div class="fixture-row"><span><strong>${escHtml(p.name)}</strong> <span class="tag">${p.position}</span> ⭐${p.rating}</span><button data-edit="${i}">✏️</button></div>`; }); html+=`</div>`; content.innerHTML=html; content.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{S._currentPlayerIdx=+b.dataset.edit;navigate('editPlayer');})); }
+
+    function renderEditPlayer(content){ const t=S.teams.find(t=>t.id===S._currentTeamId); if(!t)return; const p=t.players[S._currentPlayerIdx]; if(!p)return; const keys=POS_STATS[p.position]||[]; let html=`<div class="card"><h3 style="color:#60a5fa;">✏️ ${escHtml(p.name)} (${p.position})</h3><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;"><label>Set Overall:</label><input type="number" id="setOvrInput" value="${p.rating}" min="1" max="99" style="width:80px;"><button id="applyOvrBtn" class="secondary" style="padding:8px 14px;">Update Stats to OVR</button></div><div style="display:flex;flex-direction:column;gap:10px;">`; keys.forEach(s=>{ html+=`<div><label>${s}</label><input type="number" data-stat="${s}" value="${p.stats[s]||70}" min="1" max="99"></div>`; }); html+=`<button id="savePlayer" class="green" style="margin-top:8px;">💾 Save</button></div></div>`; content.innerHTML=html; document.getElementById('applyOvrBtn').addEventListener('click',()=>{ const newOvr = Math.max(1, Math.min(99, parseInt(document.getElementById('setOvrInput').value)||70)); const newStats = generateExactStats(p.position, newOvr); keys.forEach(s=>{ const input = document.querySelector(`input[data-stat="${s}"]`); if(input) input.value = newStats[s]; }); document.getElementById('setOvrInput').value = newOvr; }); document.getElementById('savePlayer').addEventListener('click',()=>{ const newStats={}; document.querySelectorAll('[data-stat]').forEach(i=>{ newStats[i.dataset.stat] = Math.max(1, Math.min(99, +i.value||70)); }); p.stats=newStats; p.rating=computeOverall(p); S.fixtures=[]; S.leagueStarted=false; save(); navigate('teamDetail'); }); }
+
+    function renderCreateTeam(content){ content.innerHTML=`<div class="card"><h3 style="color:#60a5fa;">➕ Create Team</h3><input id="tName" placeholder="Team Name"><div style="display:flex;gap:10px;align-items:center;margin:8px 0;"><label>Team Color:</label><input type="color" id="teamColorInput" value="#e74c3c"></div><p>11 players (formation 4-3-3)</p><div id="playerForm" style="max-height:350px;overflow-y:auto;"></div><button id="addPlayer">➕ Add Player</button><button id="saveTeam" class="green" style="margin-top:8px;">💾 Save</button><p id="msg"></p></div>`; let temp=[]; const refresh=()=>{ document.getElementById('playerForm').innerHTML=temp.map((p,i)=>`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input value="${escHtml(p.name)}" data-idx="${i}" data-field="name" placeholder="Name" style="flex:2;min-width:80px;"><select data-idx="${i}" data-field="pos" style="flex:1;min-width:60px;">${positions.map(po=>`<option ${p.position===po?'selected':''}>${po}</option>`).join('')}</select><input type="number" value="${p.ovr||70}" data-idx="${i}" data-field="ovr" min="1" max="99" style="width:70px;" placeholder="OVR"><button class="danger" data-rem="${i}" style="padding:4px 8px;">X</button></div>`).join(''); document.querySelectorAll('[data-idx]').forEach(el=>{ el.addEventListener('change', ()=>{ const idx=+el.dataset.idx; const field=el.dataset.field; if(field==='name') temp[idx].name=el.value; else if(field==='pos') { temp[idx].position=el.value; const targetOvr = temp[idx].ovr || 70; temp[idx].stats = generateExactStats(el.value, targetOvr); temp[idx].ovr = targetOvr; refresh(); } else if(field==='ovr') { const newOvr = Math.max(1, Math.min(99, +el.value||70)); temp[idx].ovr = newOvr; temp[idx].stats = generateExactStats(temp[idx].position, newOvr); } }); }); document.querySelectorAll('[data-rem]').forEach(b=>b.addEventListener('click',()=>{temp.splice(+b.dataset.rem,1);refresh();})); document.getElementById('addPlayer').disabled=temp.length>=11; }; document.getElementById('addPlayer').addEventListener('click',()=>{ if(temp.length>=11)return; const pc={};temp.forEach(p=>pc[p.position]=(pc[p.position]||0)+1); let np='GK'; for(const p of positions) if((pc[p]||0)<posLimits[p]){np=p;break;} const defaultOvr = 70; temp.push({ name:'', position:np, stats: generateExactStats(np, defaultOvr), ovr: defaultOvr, goals:0, assists:0 }); refresh(); }); document.getElementById('saveTeam').addEventListener('click',()=>{ const name=document.getElementById('tName').value.trim(), color=document.getElementById('teamColorInput').value; if(!name) return document.getElementById('msg').textContent='Name required'; if(temp.length!==11) return document.getElementById('msg').textContent='Need 11 players'; const pc={};temp.forEach(p=>pc[p.position]=(pc[p.position]||0)+1); for(const p of positions) if((pc[p]||0)!==posLimits[p]) return document.getElementById('msg').textContent=`Need ${posLimits[p]} ${p}`; if(temp.some(p=>!p.name.trim())) return document.getElementById('msg').textContent='All players need names'; S.teams.push({ id:uid(), name, teamColor:color, players: temp.map(p=>({ name:p.name.trim(), position:p.position, stats:{...p.stats}, goals:0, assists:0, rating: computeOverall({stats:p.stats}) })) }); S.fixtures=[];save();navigate('manageTeams'); }); for(let i=0;i<3;i++){ const pc={};temp.forEach(p=>pc[p.position]=(pc[p.position]||0)+1); let np='GK';for(const p of positions) if((pc[p]||0)<posLimits[p]){np=p;break;} if(temp.length<11) temp.push({ name:'', position:np, stats: generateExactStats(np, 70), ovr:70, goals:0, assists:0 }); } refresh(); }
+
+    function renderFixtures(content){ if(!S.fixtures.length)generateFixtures(); save(); const rounds={}; S.fixtures.forEach(f=>{if(!rounds[f.round])rounds[f.round]=[];rounds[f.round].push(f);}); let html=`<div class="card"><h3 style="color:#60a5fa;">📅 Fixtures</h3>`; Object.keys(rounds).sort((a,b)=>a-b).forEach(r=>{ html+=`<h4 style="color:#fbbf24;">Round ${r}</h4>`; rounds[r].forEach(f=>{ const played=f.status==='played'; html+=`<div class="fixture-row"><span class="teams">${escHtml(getTeamName(f.homeTeamId))} vs ${escHtml(getTeamName(f.awayTeamId))}</span><span>${played?`${f.homeScore}-${f.awayScore}`:'vs'}</span> ${played?'<button class="red-played" disabled>✔</button>':`<button class="play-btn" data-fid="${f.id}">▶</button>`}</div>`; }); }); html+=`</div>`; content.innerHTML=html; content.querySelectorAll('.play-btn').forEach(b=>b.addEventListener('click',()=>{S._currentFixtureId=b.dataset.fid;S._friendlyMode=false;navigate('matchSim');})); }
+    function renderStandings(content){ const st=getStandings(); let html=`<div class="card"><h3 style="color:#60a5fa;">📊 Standings</h3><table><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr>`; st.forEach((r,i)=>html+=`<tr><td>${i+1}</td><td>${escHtml(r.teamName)}</td><td>${r.played}</td><td>${r.wins}</td><td>${r.draws}</td><td>${r.losses}</td><td>${r.goalsFor}</td><td>${r.goalsAgainst}</td><td>${r.goalDiff>0?'+':''}${r.goalDiff}</td><td><strong>${r.points}</strong></td></tr>`); html+=`</table></div>`; content.innerHTML=html; }
+    function renderStats(content){ const all=getAllPlayers(); const sc=all.sort((a,b)=>b.goals-a.goals).slice(0,10); const as=all.sort((a,b)=>b.assists-a.assists).slice(0,10); let html=`<div class="card"><h3 style="color:#60a5fa;">📈 Stats</h3><h4>⚽ Top Scorers</h4><table><tr><th>#</th><th>Player</th><th>Team</th><th>Goals</th></tr>`; sc.forEach((p,i)=>html+=`<tr><td>${i+1}</td><td>${escHtml(p.name)}</td><td>${escHtml(p.teamName)}</td><td>${p.goals}</td></tr>`); html+=`</table><h4>🎯 Top Assists</h4><table><tr><th>#</th><th>Player</th><th>Team</th><th>Assists</th></tr>`; as.forEach((p,i)=>html+=`<tr><td>${i+1}</td><td>${escHtml(p.name)}</td><td>${escHtml(p.teamName)}</td><td>${p.assists}</td></tr>`); html+=`</table></div>`; content.innerHTML=html; }
+    function renderFriendlies(content){ content.innerHTML=`<div class="card"><h3>🤝 Friendlies</h3><div style="display:flex;gap:10px;"><select id="fHome">${S.teams.map(t=>`<option value="${t.id}">${escHtml(t.name)}</option>`).join('')}</select><select id="fAway">${S.teams.map(t=>`<option value="${t.id}">${escHtml(t.name)}</option>`).join('')}</select></div><button id="playFriendly">🤝 Play</button></div>`; document.getElementById('playFriendly').addEventListener('click',()=>{ const h=document.getElementById('fHome').value, a=document.getElementById('fAway').value; if(h===a)return; S._friendlyFixture={id:'friendly',homeTeamId:h,awayTeamId:a,homeScore:null,awayScore:null,status:'playable'}; S._friendlyMode=true; S._currentFixtureId='friendly'; navigate('matchSim'); }); }
+
+    // ---------- MATCH SIMULATION (BIGGER PITCH, START BUTTON, NO ZOOM) ----------
+    function renderMatchSim(content){
+        const isFriendly = S._friendlyMode;
+        const fixture = isFriendly ? S._friendlyFixture : S.fixtures.find(f=>f.id===S._currentFixtureId);
+        if(!fixture) return navigate(isFriendly?'friendlies':'fixtures');
+        const home = S.teams.find(t=>t.id===fixture.homeTeamId), away = S.teams.find(t=>t.id===fixture.awayTeamId);
+        const hName = home.name, aName = away.name;
+        const hAtt = getTeamAttack(home), hDef = getTeamDefense(home);
+        const aAtt = getTeamAttack(away), aDef = getTeamDefense(away);
+
+        content.innerHTML = `<div class="card" style="padding:14px;" id="matchCard">
+        <div class="score-display"><span style="color:#60a5fa;">${escHtml(hName)}</span><span id="mHomeScore">0</span><span class="vs">-</span><span id="mAwayScore">0</span><span style="color:#f87171;">${escHtml(aName)}</span></div>
+        <div class="timer" id="mTimer">⏱ 1'</div>
+        <div class="pitch-container" id="pitchContainer">
+            <div class="pitch" id="pitch">
+                <div class="line center"></div><div class="center-circle"></div>
+                <div class="penalty-area left"></div><div class="penalty-area right"></div>
+                <div class="goal left"></div><div class="goal right"></div>
+                <div class="ball-dot" id="ballDot" style="left:47%;top:45%;"></div>
+            </div>
+        </div>
+        <div class="commentary-box" id="commentary"></div>
+        <div style="display:flex;gap:10px;margin-top:10px;">
+            <button id="startMatchBtn" style="flex:1;background:#4caf50;">▶ Start Match</button>
+            <button id="skipBtn" class="skip-btn" style="flex:1;" disabled>⏩ Skip to Result</button>
+        </div>
+        <button id="exitBtn" style="display:none;width:100%;margin-top:10px;">✅ Return</button>
+        </div>`;
+
+        const pitch = document.getElementById('pitch');
+        const ballDot = document.getElementById('ballDot');
+        const commentary = document.getElementById('commentary');
+        const homeScoreEl = document.getElementById('mHomeScore'), awayScoreEl = document.getElementById('mAwayScore');
+        const timerEl = document.getElementById('mTimer'), skipBtn = document.getElementById('skipBtn'), exitBtn = document.getElementById('exitBtn');
+        const startBtn = document.getElementById('startMatchBtn');
+        let homeScore = 0, awayScore = 0;
+        let possession = 'home';
+        let matchMinute = 1, totalMinutes = 90;
+        let matchActive = false, matchEnded = false;
+        let gameInterval = null, commInterval = null;
+        let setPieceActive = false;
+
+        const homePlayers = home.players, awayPlayers = away.players;
+        const homeColor = home.teamColor || '#e74c3c', awayColor = away.teamColor || '#3498db';
+        const dotElements = [];
+
+        // Adjusted base positions for more spacing
+        const basePositions = {
+            home: {
+                GK: {x:5,y:50},
+                LB: {x:20,y:22}, CB: [{x:20,y:40},{x:20,y:60}], RB: {x:20,y:78},
+                CM: [{x:38,y:32},{x:38,y:50},{x:38,y:68}],
+                LW: {x:52,y:22}, RW: {x:52,y:78},
+                ST: [{x:60,y:42},{x:60,y:58}]
+            },
+            away: {
+                GK: {x:95,y:50},
+                LB: {x:80,y:78}, CB: [{x:80,y:60},{x:80,y:40}], RB: {x:80,y:22},
+                CM: [{x:62,y:68},{x:62,y:50},{x:62,y:32}],
+                LW: {x:48,y:78}, RW: {x:48,y:22},
+                ST: [{x:40,y:58},{x:40,y:42}]
+            }
+        };
+
+        function getBasePos(side, player) {
+            const pos = player.position;
+            const sidePositions = basePositions[side];
+            const mapping = sidePositions[pos];
+            if (Array.isArray(mapping)) {
+                const playersInPos = (side==='home'?homePlayers:awayPlayers).filter(p=>p.position===pos);
+                const idx = playersInPos.indexOf(player) % mapping.length;
+                return mapping[idx] || {x:50,y:50};
+            }
+            return mapping || {x:50,y:50};
+        }
+
+        homePlayers.forEach(p => {
+            const base = getBasePos('home', p);
+            const dot = document.createElement('div');
+            dot.className = 'player-dot';
+            dot.style.background = homeColor;
+            dot.style.left = base.x+'%'; dot.style.top = base.y+'%';
+            dot.textContent = p.name.split(' ').pop();
+            dot._base = base; dot._player = p; dot._side = 'home';
+            dot._targetX = base.x; dot._targetY = base.y;
+            pitch.appendChild(dot);
+            dotElements.push(dot);
+        });
+        awayPlayers.forEach(p => {
+            const base = getBasePos('away', p);
+            const dot = document.createElement('div');
+            dot.className = 'player-dot';
+            dot.style.background = awayColor;
+            dot.style.left = base.x+'%'; dot.style.top = base.y+'%';
+            dot.textContent = p.name.split(' ').pop();
+            dot._base = base; dot._player = p; dot._side = 'away';
+            dot._targetX = base.x; dot._targetY = base.y;
+            pitch.appendChild(dot);
+            dotElements.push(dot);
+        });
+
+        let carrier = null;
+        function setBallToDot(dot) {
+            ballDot.style.transition = 'none';
+            ballDot.style.left = dot.style.left;
+            ballDot.style.top = dot.style.top;
+            carrier = dot;
+        }
+        const homeAttackers = dotElements.filter(d=>d._side==='home' && d._player.position!=='GK');
+        setBallToDot(homeAttackers[Math.floor(Math.random()*homeAttackers.length)]);
+
+        function updateTargets() {
+            const attSide = possession;
+            const defSide = attSide==='home'?'away':'home';
+            dotElements.forEach(dot => {
+                const base = dot._base;
+                if (dot._side === attSide) {
+                    const dir = attSide==='home' ? 1 : -1;
+                    dot._targetX = Math.min(92, Math.max(2, base.x + dir * (Math.random()*18+8)));
+                    dot._targetY = base.y + (Math.random()-0.5)*12;
+                } else {
+                    dot._targetX = base.x + (Math.random()-0.5)*6;
+                    dot._targetY = base.y + (Math.random()-0.5)*6;
+                }
+            });
+        }
+
+        function moveDots() {
+            dotElements.forEach(dot => {
+                const curX = parseFloat(dot.style.left);
+                const curY = parseFloat(dot.style.top);
+                const targetX = dot._targetX, targetY = dot._targetY;
+                dot.style.left = (curX + (targetX - curX) * 0.5) + '%';
+                dot.style.top = (curY + (targetY - curY) * 0.5) + '%';
+            });
+            if (carrier) {
+                ballDot.style.transition = 'none';
+                ballDot.style.left = carrier.style.left;
+                ballDot.style.top = carrier.style.top;
+            }
+        }
+
+        function passBall(fromDot, toDot, callback) {
+            ballDot.style.transition = 'left 0.4s ease, top 0.4s ease';
+            ballDot.style.left = toDot.style.left;
+            ballDot.style.top = toDot.style.top;
+            carrier = toDot;
+            setTimeout(() => {
+                ballDot.style.transition = 'none';
+                if (callback) callback();
+            }, 420);
+        }
+
+        function shootBall(dot, targetX, targetY, callback) {
+            ballDot.style.transition = 'left 0.35s ease, top 0.35s ease';
+            ballDot.style.left = targetX+'%';
+            ballDot.style.top = targetY+'%';
+            carrier = null;
+            setTimeout(() => {
+                ballDot.style.transition = 'none';
+                if (callback) callback();
+            }, 380);
+        }
+
+        function addComment(text, isGoal=false) {
+            const d = document.createElement('div'); d.className = 'entry'+(isGoal?' goal-entry':'');
+            d.textContent = text; commentary.appendChild(d);
+            commentary.scrollTop = commentary.scrollHeight;
+            if(commentary.children.length > 5) commentary.firstChild.remove();
+        }
+
+        function recordGoal(side) {
+            const team = side==='home'?home:away;
+            const scorer = team.players[Math.floor(Math.random()*team.players.length)];
+            if(scorer) scorer.goals++;
+            const others = team.players.filter(p=>p!==scorer);
+            if(others.length && Math.random()<0.7) others[Math.floor(Math.random()*others.length)].assists++;
+        }
+
+        function simulateGoal(side) {
+            if(side==='home') homeScore++; else awayScore++;
+            homeScoreEl.textContent=homeScore; awayScoreEl.textContent=awayScore;
+            addComment(`⚽ GOOOOAL!!! ${side==='home'?hName:aName} scores!`, true);
+            if(!isFriendly) recordGoal(side);
+            possession = side==='home'?'away':'home';
+            updateTargets();
+            const newHolder = dotElements.filter(d=>d._side===possession && d._player.position!=='GK')[0];
+            if(newHolder) setBallToDot(newHolder);
+        }
+
+        function showPitchPopup(xPercent, yPercent, text, color = '#fff') {
+            const popup = document.createElement('div');
+            popup.className = 'pitch-popup';
+            popup.style.left = xPercent + '%';
+            popup.style.top = yPercent + '%';
+            popup.style.background = color;
+            popup.textContent = text;
+            pitch.appendChild(popup);
+            setTimeout(() => popup.remove(), 1500);
+        }
+
+        function tryDribble(carrierDot) {
+            const side = carrierDot._side;
+            const oppSide = side==='home'?'away':'home';
+            const opponents = dotElements.filter(d=>d._side===oppSide);
+            for (const opp of opponents) {
+                const dx = parseFloat(carrierDot.style.left) - parseFloat(opp.style.left);
+                const dy = parseFloat(carrierDot.style.top) - parseFloat(opp.style.top);
+                if (Math.sqrt(dx*dx + dy*dy) < 15) {
+                    const dribStat = carrierDot._player.stats?.Dribbling || 70;
+                    const defStat = opp._player.stats?.Defending || opp._player.stats?.Tackling || 70;
+                    if (dribStat > defStat * 1.1) {
+                        addComment(`${carrierDot._player.name.split(' ').pop()} dribbles past defender! 💨`);
+                        const dir = side==='home' ? 1 : -1;
+                        carrierDot._targetX = Math.min(92, parseFloat(carrierDot.style.left) + dir * 10);
+                        showPitchPopup(parseFloat(carrierDot.style.left), parseFloat(carrierDot.style.top), '💨 Dribble!', '#f39c12');
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        let sequenceActive = false;
+        function runSequence() {
+            if(sequenceActive || !matchActive || matchEnded || setPieceActive) return;
+            sequenceActive = true;
+            const attSide = possession;
+            const defSide = attSide==='home'?'away':'home';
+            const attDots = dotElements.filter(d=>d._side===attSide && d._player.position!=='GK');
+            const defDots = dotElements.filter(d=>d._side===defSide);
+            if(attDots.length===0){ sequenceActive=false; return; }
+            let current = carrier && carrier._side===attSide ? carrier : attDots[Math.floor(Math.random()*attDots.length)];
+            const passes = Math.floor(Math.random()*3)+2;
+            let passCount = 0;
+            function nextPass() {
+                if(passCount >= passes) {
+                    const attStr = attSide==='home'?hAtt:aAtt, defStr = attSide==='home'?aDef:hDef;
+                    const danger = parseFloat(current.style.left) > 60 || parseFloat(current.style.left) < 40;
+                    const isAttacker = ['ST','LW','RW','CM'].includes(current._player.position);
+                    if(danger && isAttacker && Math.random() < 0.8*(attStr/(attStr+defStr))) {
+                        const targetX = attSide==='home'?94:6;
+                        const targetY = 45+(Math.random()-0.5)*35;
+                        shootBall(current, targetX, targetY, () => {
+                            if(Math.random() < 0.75*(attStr/(attStr+defStr))) {
+                                simulateGoal(attSide);
+                            } else {
+                                addComment(Math.random()<0.5?`Great save by ${defSide==='home'?hName:aName}!`:`Just wide!`);
+                                possession = defSide;
+                                updateTargets();
+                                const newHolder = defDots[Math.floor(Math.random()*defDots.length)];
+                                if(newHolder) passBall(current, newHolder, ()=>{});
+                            }
+                            sequenceActive = false;
+                            setTimeout(()=> runSequence(), 1000);
+                        });
+                    } else {
+                        possession = Math.random()<0.2?defSide:attSide;
+                        updateTargets();
+                        const newHolder = dotElements.filter(d=>d._side===possession)[Math.floor(Math.random()*dotElements.filter(d=>d._side===possession).length)];
+                        if(newHolder) passBall(current, newHolder, ()=>{
+                            sequenceActive = false;
+                            setTimeout(()=> runSequence(), 1000);
+                        });
+                    }
+                    return;
+                }
+                const teammates = attDots.filter(d=>d!==current);
+                if(teammates.length===0){ sequenceActive=false; return; }
+                const target = teammates[Math.floor(Math.random()*teammates.length)];
+                passBall(current, target, ()=>{
+                    current = target;
+                    passCount++;
+                    tryDribble(current);
+                    setTimeout(()=> nextPass(), 500);
+                });
+            }
+            nextPass();
+        }
+
+        function gameLoop() {
+            if(!matchActive || matchEnded) return;
+            matchMinute++;
+            if(matchMinute > totalMinutes) matchMinute = totalMinutes;
+            timerEl.textContent = `⏱ ${matchMinute}'`;
+            if(!setPieceActive) {
+                updateTargets();
+                moveDots();
+                if(!sequenceActive) runSequence();
+            }
+            if(matchMinute === 45) addComment('⏸️ Half-time!');
+            if(matchMinute >= totalMinutes) {
+                matchActive = false; clearInterval(gameInterval); clearTimeout(commInterval);
+                if(homeScore===awayScore) { addComment('⚖️ Draw! Penalties...'); startPenalties(); }
+                else endMatch();
+            }
+        }
+
+        function commentaryLoop() {
+            if(!matchActive || matchEnded) return;
+            if(setPieceActive) return;
+            const attTeam = possession==='home'?hName:aName;
+            const r = Math.random();
+            if(r < 0.4) addComment(`${attTeam} builds from the back. 🔄`);
+            else if(r < 0.7) addComment(`${attTeam} on the attack! 🔥`);
+            else if(r < 0.85) {
+                addComment(`Foul against ${attTeam}. Free kick!`);
+                handleSetPiece(possession, 'freeKick');
+            }
+            else if(r < 0.95) addComment(`${attTeam} wins a corner. 🚩`);
+            else addComment(`Yellow card shown. 🟨`);
+        }
+
+        function handleSetPiece(side, type) {
+            setPieceActive = true;
+            const carrierDot = carrier || dotElements.filter(d=>d._side===side)[0];
+            if(!carrierDot) { setPieceActive = false; return; }
+            ballDot.style.transition = 'none';
+            const freezeX = parseFloat(carrierDot.style.left);
+            const freezeY = parseFloat(carrierDot.style.top);
+            dotElements.forEach(dot => {
+                const dx = parseFloat(dot.style.left) - freezeX;
+                const dy = parseFloat(dot.style.top) - freezeY;
+                if (Math.sqrt(dx*dx+dy*dy) < 15 && dot !== carrierDot) {
+                    dot.style.left = (parseFloat(dot.style.left) + (dx>0?5:-5)) + '%';
+                    dot.style.top = (parseFloat(dot.style.top) + (dy>0?5:-5)) + '%';
+                }
+            });
+            showPitchPopup(freezeX, freezeY, '🎯 Free Kick!', '#e67e22');
+            setTimeout(() => {
+                const attStr = side==='home'?hAtt:aAtt, defStr = side==='home'?aDef:hDef;
+                const targetX = side==='home'?94:6;
+                const targetY = 45+(Math.random()-0.5)*35;
+                shootBall(carrierDot, targetX, targetY, () => {
+                    if(Math.random() < 0.7*(attStr/(attStr+defStr))) {
+                        simulateGoal(side);
+                    } else {
+                        addComment(`Missed the free kick!`);
+                        possession = side==='home'?'away':'home';
+                        updateTargets();
+                    }
+                    setPieceActive = false;
+                });
+            }, 3000);
+        }
+
+        function startPenalties() {
+            skipBtn.style.display='none';
+            addComment('🥅 Penalty shootout!');
+            let pHome=0, pAway=0, round=0;
+            function shoot(side, cb) {
+                const att = side==='home'?hAtt:aAtt, def = side==='home'?aDef:hDef;
+                const scored = Math.random()<0.75*(att/(att+def));
+                if(scored){ side==='home'?pHome++:pAway++; addComment(`⚽ ${side==='home'?hName:aName} scores!`); }
+                else addComment(`❌ ${side==='home'?hName:aName} misses!`);
+                setTimeout(cb,800);
+            }
+            function doRound() {
+                if(round>=5 && pHome!==pAway) { finalize(); return; }
+                shoot('home', ()=>shoot('away', ()=>{ round++; if(round<5||pHome===pAway) doRound(); else finalize(); }));
+            }
+            function finalize() {
+                homeScore+=pHome; awayScore+=pAway;
+                homeScoreEl.textContent=homeScore; awayScoreEl.textContent=awayScore;
+                addComment(`🏆 Penalties: ${hName} ${pHome} - ${pAway} ${aName}`);
+                endMatch();
+            }
+            doRound();
+        }
+
+        function endMatch() {
+            matchActive=false; matchEnded=true;
+            clearInterval(gameInterval); clearTimeout(commInterval);
+            if(!isFriendly){ fixture.homeScore=homeScore; fixture.awayScore=awayScore; fixture.status='played'; }
+            save();
+            addComment(`⏰ Full Time! ${hName} ${homeScore} - ${awayScore} ${aName}`, true);
+            timerEl.textContent='⏱ FT';
+            startBtn.style.display='none'; skipBtn.style.display='none'; exitBtn.style.display='block';
+        }
+
+        function skipToResult() {
+            if(matchEnded || !matchActive) return;
+            matchActive=false; matchEnded=true;
+            clearInterval(gameInterval); clearTimeout(commInterval);
+            const remainingMinutes = totalMinutes - matchMinute;
+            const hRate = 0.04 * (hAtt / (hAtt + aDef));
+            const aRate = 0.04 * (aAtt / (aAtt + hDef));
+            function poissonGoals(rate, minutes) {
+                let goals = 0;
+                const lambda = rate * minutes;
+                const L = Math.exp(-lambda);
+                let p = 1.0;
+                for (let k = 0; k < 10; k++) {
+                    p *= Math.random();
+                    if (p <= L) break;
+                    goals++;
+                }
+                return Math.min(goals, 6);
+            }
+            const homeAdd = poissonGoals(hRate, remainingMinutes);
+            const awayAdd = poissonGoals(aRate, remainingMinutes);
+            homeScore += homeAdd; awayScore += awayAdd;
+            homeScoreEl.textContent = homeScore; awayScoreEl.textContent = awayScore;
+            if(homeScore===awayScore) {
+                let p1=0,p2=0;
+                for(let i=0;i<5;i++){ if(Math.random()<0.75*(hAtt/(hAtt+aDef)))p1++; if(Math.random()<0.75*(aAtt/(aAtt+hDef)))p2++; }
+                while(p1===p2){ if(Math.random()<0.75)p1++;else break; if(Math.random()<0.75)p2++;else break; }
+                homeScore+=p1; awayScore+=p2;
+                homeScoreEl.textContent=homeScore; awayScoreEl.textContent=awayScore;
+                addComment(`🥅 Penalties: ${hName} ${p1} - ${p2} ${aName}`);
+            }
+            endMatch();
+        }
+
+        function startMatch() {
+            if(matchActive || matchEnded) return;
+            matchActive = true;
+            startBtn.style.display = 'none';
+            skipBtn.disabled = false;
+            addComment(`🏟️ Kickoff! ${hName} vs ${aName}`);
+            gameInterval = setInterval(gameLoop, 1500);
+            commInterval = setInterval(commentaryLoop, 3500);
+        }
+
+        startBtn.addEventListener('click', startMatch);
+        skipBtn.addEventListener('click', skipToResult);
+        exitBtn.addEventListener('click', ()=>{ clearInterval(gameInterval); clearTimeout(commInterval); navigate(isFriendly?'friendlies':'fixtures'); });
+    }
+
+    function escHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+    document.getElementById('backBtn').addEventListener('click', goBack);
+    document.getElementById('fontBtn').addEventListener('click', ()=>{});
+    if(!S.page || S.page==='home') S.page = S.leagueStarted && S.teams.length>0 ? 'menu' : 'home';
+    render();
+})();
+</script>
+</body>
+</html>
